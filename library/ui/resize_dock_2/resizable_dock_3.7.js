@@ -2,42 +2,56 @@
  * @license Mozilla Public License Version 2.0
  * This script has been developed by the "community"
  * There isn't any guarantee that this script will work on another version of Lizmap Web Client.
+ *
+ * Resize the left dock (#dock) by dragging its right border.
+ * No external library: the width is remembered in the browser (localStorage).
  */
-
 lizMap.events.on({
-    uicreated: function (e) {
-        var script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js';
-        script.type = 'text/javascript';
-        script.onload = function () {
-            // Script has been loaded and can be used now
-            console.log('interact.js has been loaded successfully!');
+    uicreated: function () {
+        var dock = document.getElementById('dock');
+        if (!dock || document.getElementById('dock-resize-handle')) {
+            return;
+        }
+        var STORAGE_KEY = 'lizmap-dock-width';
+        var MIN_WIDTH = 200;
 
-            // Now you can safely use interact
-            interact('#dock')
-                .resizable({
-                    edges: { left: false, right: true, bottom: false, top: false }
-                })
-                .on('resizemove', function (event) {
-                    var target = event.target;
-                    var x = (parseFloat(target.getAttribute('data-x')) || 0);
-                    var y = (parseFloat(target.getAttribute('data-y')) || 0);
+        // Restore the saved width
+        try {
+            var saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+            if (saved >= MIN_WIDTH) {
+                dock.style.width = saved + 'px';
+            }
+        } catch (e) { /* storage not available */ }
 
-                    // Update the element's style
-                    target.style.width = event.rect.width + 'px';
-                    target.style.height = event.rect.height + 'px';
+        var handle = document.createElement('div');
+        handle.id = 'dock-resize-handle';
+        handle.title = 'Drag to resize the panel';
+        handle.style.cssText = 'position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:ew-resize;z-index:10;';
+        dock.appendChild(handle);
 
-                    // Translate when resizing from top or left edges
-                    x += event.deltaRect.left;
-                    y += event.deltaRect.top;
+        handle.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            handle.setPointerCapture(e.pointerId);
+            var left = dock.getBoundingClientRect().left;
 
-                    target.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+            function move(ev) {
+                var width = Math.max(MIN_WIDTH, Math.min(window.innerWidth - 100, ev.clientX - left));
+                dock.style.width = width + 'px';
+            }
 
-                    target.setAttribute('data-x', x);
-                    target.setAttribute('data-y', y);
-                });
-        };
+            function stop() {
+                handle.removeEventListener('pointermove', move);
+                handle.removeEventListener('pointerup', stop);
+                try {
+                    localStorage.setItem(STORAGE_KEY, parseInt(dock.style.width, 10));
+                } catch (e2) { /* storage not available */ }
+                if (window.lizMap && lizMap.updateContentSize) {
+                    lizMap.updateContentSize();
+                }
+            }
 
-        document.head.appendChild(script);
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('pointerup', stop);
+        });
     }
 });

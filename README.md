@@ -82,7 +82,7 @@ the script was written.
 * [Interactive guided tour](./library/ui/driver_tutorial)
 * [Remove button](./library/ui/remove_button) to make the UI lighter and easier
 * [Resize Dock with splitter](./library/ui/resize_dock_with_splitter)
-* [Resize Dock with splitter 2 (interact.js)](./library/ui/resize_dock_2)
+* [Resize Dock with splitter 2](./library/ui/resize_dock_2), without external library
 * [Simplify export options](./library/ui/simplify-export-options) WfsOutputExtension
 * [Export attribute table to CSV](./library/ui/export-attributetable-csv)
 * [Add button to toggle dock full width](./library/ui/add_dock_resize_button)
