@@ -24,8 +24,10 @@ At the top of the file:
 | Constant       | Default                 | Description                                                    |
 |----------------|-------------------------|----------------------------------------------------------------|
 | `LABEL`        | `'Condividi su'`        | Text above the buttons, `''` to hide it                        |
-| `SHARE_TEXT`   | `'Guarda questa mappa'` | Message sent with the link (followed by the page title)        |
-| `MAIL_SUBJECT` | `''`                    | E-mail subject, `''` = page title                              |
+| `SHARE_TEXT`   | `'Guarda questa mappa'` | Message sent with the link (followed by the map title)         |
+| `SHARE_TITLE`  | `''`                    | Map name in the message, `''` = title of the header (`#title h1`), HTML tags removed |
+| `PUBLIC_BASE_URL` | `''`                 | Public address of Lizmap: replaces everything before `/index.php` in the shared link (useful when the map is opened from the intranet with an internal IP), e.g. `'https://sit.example.org'` |
+| `MAIL_SUBJECT` | `''`                    | E-mail subject, `''` = map title                              |
 | `NETWORKS`     | all                     | Buttons to display and their order: `native`, `whatsapp`, `telegram`, `facebook`, `x`, `email`, `copy` |
 | `BUTTON_SIZE`  | `32`                    | Button size in pixels                                          |
 | `TITLES`       | Italian                 | Tooltips of the buttons                                        |

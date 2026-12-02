@@ -29,6 +29,11 @@
     // ----------------------------------------------------------- Settings
     const LABEL = 'Condividi su';                          // text before the buttons, '' to hide it
     const SHARE_TEXT = 'Guarda questa mappa';              // message sent with the link
+    const SHARE_TITLE = '';                                // map name in the message, '' = map title of the header
+    // Public address of Lizmap, used instead of the address in the browser (e.g. when the
+    // map is opened from the intranet with an internal IP). Everything before "/index.php"
+    // is replaced: 'https://sit.example.org' or 'https://example.org/lizmap'. '' = no change.
+    const PUBLIC_BASE_URL = '';
     const MAIL_SUBJECT = '';                               // '' = page title
     const NETWORKS = ['native', 'whatsapp', 'telegram', 'facebook', 'x', 'email', 'copy'];
     const BUTTON_SIZE = 32;                                // px
@@ -73,16 +78,38 @@
         email: (url, text, title) => 'mailto:?subject=' + enc(MAIL_SUBJECT || title) + '&body=' + enc(text + ':\n' + url),
     };
 
+    function toPublicUrl(url) {
+        if (!PUBLIC_BASE_URL) return url;
+        const i = url.indexOf('/index.php');
+        return i < 0 ? url : PUBLIC_BASE_URL.replace(/\/+$/, '') + url.substring(i);
+    }
+
     function currentPermalink() {
         const input = document.getElementById('input-share-permalink');
-        if (input && input.value) return input.value;
         const link = document.getElementById('permalink');
-        if (link && link.href && link.getAttribute('href')) return link.href;
-        return window.location.href;
+        let url = window.location.href;
+        if (input && input.value) url = input.value;
+        else if (link && link.getAttribute('href')) url = link.href;
+        return toPublicUrl(url);
+    }
+
+    // Plain text, without HTML tags (QGIS titles and abstracts may contain HTML)
+    function plainText(html) {
+        const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+        return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // Short map title: header title (<div id="title"><h1>), else first part of the page title
+    function mapTitle() {
+        if (SHARE_TITLE) return SHARE_TITLE;
+        const h1 = document.querySelector('#title h1');
+        const fromHeader = h1 ? plainText(h1.innerHTML) : '';
+        if (fromHeader) return fromHeader;
+        return plainText(document.title).split(' - ')[0].trim();
     }
 
     function shareText() {
-        const title = document.title || '';
+        const title = mapTitle();
         return SHARE_TEXT ? SHARE_TEXT + (title ? ' – ' + title : '') : title;
     }
 
@@ -149,7 +176,7 @@
                 el.rel = 'noopener noreferrer';
             }
             // The permalink changes with the map: build the URL at click time
-            const refresh = () => { el.href = BUILDERS[name](currentPermalink(), shareText(), document.title); };
+            const refresh = () => { el.href = BUILDERS[name](currentPermalink(), shareText(), mapTitle()); };
             el.addEventListener('mousedown', refresh);
             el.addEventListener('focus', refresh);
             el.addEventListener('click', refresh);
@@ -185,7 +212,7 @@
 
             if (name === 'native') {
                 btn.addEventListener('click', () => {
-                    navigator.share({ title: document.title, text: shareText(), url: currentPermalink() })
+                    navigator.share({ title: mapTitle(), text: shareText(), url: currentPermalink() })
                         .catch((e) => { if (e.name !== 'AbortError') console.warn(TAG, e); });
                 });
             } else if (name === 'copy') {
